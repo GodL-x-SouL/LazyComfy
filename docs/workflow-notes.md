@@ -17,6 +17,7 @@
 | `flux_3_klein_t2i` | Flux 3 Klein | t2i | UNETLoader(sd int8) + CLIPLoader(flux3) + EmptyFlux2LatentImage + KSampler; 16 steps euler cfg 1.0 (official template: 15 steps er_sde) |
 | `flux_3_klein_i2i` | Flux 3 Klein | i2i | ReferenceMultiLatent (images.image0..image9, resize 1 MP) + ConditioningZeroOut + KSampler; up to 10 reference images |
 | `ideogram_4_6_t2i` | Ideogram 4.6 | t2i | single UNETLoader; Ideogram4Scheduler (steps 12, mu 1.25, std 2.25, alpha 0.25); BasicGuider; EmptyFlux2LatentImage; optional magic-prompt CLIP LoRA + Ideogram46MagicPrompt |
+| `ideogram_4_6_i2i` | Ideogram 4.6 | i2i | source + up to 4 references; 32 px resize; ReferenceMultiLatent; source-sized output; optional magic prompt; Ideogram46Snapback |
 | `qwen_image_2_1_t2i` | Qwen Image 2.1 | t2i | bare TextEncodeQwenImage21 + KSampler; EmptyLatentImage; no cache/sigma nodes; 25 steps, cfg 1.0 |
 | `qwen_image_2_1_i2i` | Qwen Image 2.1 | i2i | TextEncodeQwenImage21 (image_1..image_10) + QwenImage21Cache + KSampler; EmptyLatentImage w×h; 25 steps euler/simple |
 | `qwen_image_2_1_turbo_t2i` | Qwen Image 2.1 Turbo | t2i | same bare chain as 2.1 t2i with turbo transformer; 8 steps, cfg 1.0 |
@@ -141,6 +142,25 @@ CLIPLoader output (no LoRA) ──> CLIPTextEncode.clip
 ```
 
 The magic-prompt adapter patches only CLIP for the rewriter. `CLIPTextEncode` still encodes with the base CLIP. Temperature 0.7, top-p 0.8, top-k 20, max_length 8192 match the official template; system prompts are in ComfyUI core `Ideogram46MagicPrompt`.
+
+### Ideogram 4.6 — i2i (`ideogram_4_6_i2i.json`)
+
+Source image first, then up to four references; source + references order is identical for `Ideogram46MagicPrompt.images` and `ReferenceMultiLatent.images`.
+
+```
+LoadImage source ──> ResizeImageMaskNode (stretch to multiple 32, lanczos) ──> ReferenceMultiLatent.images.image0
+LoadImage reference N ──> ResizeImageMaskNode (same) ──> ReferenceMultiLatent.images.imageN   # N = 1..4
+CLIPTextEncode output conditioning ──> ReferenceMultiLatent.positive; ReferenceMultiLatent.positive output ──> BasicGuider
+ReferenceMultiLatent.empty_latent ──> SamplerCustomAdvanced
+GetImageSize (resized source) ──> Ideogram4Scheduler.width/height
+ReferenceMultiLatent.vae ← VAELoader; CLIPTextEncode uses CLIPLoader without magic-prompt LoRA
+VAEDecode output ──> Ideogram46Snapback.image
+LoadImage source (original) ──> Ideogram46Snapback.reference
+LoadImage source/reference originals ──> Ideogram46MagicPrompt.images   # Enhance only
+Ideogram46MagicPrompt output ──> CLIPTextEncode.text                    # Enhance only
+```
+
+Same scheduler profile as t2i. Output starts from noise (not denoise strength); output size comes from resized source, then `Ideogram46Snapback` can restore original source size. `Ideogram46Snapback` defaults `change_threshold=15`, `blur=8`, `feather=60`, `shade_match=true`. No negative prompt or CFG. With `Enhance`, magic prompt receives source + references in order and emits an instruction caption; without it, prompt passes verbatim. Conditioning `ReferenceMultiLatent` always receives references, independent of `Enhance`. Snapback `reference` is source only, never a reference image.
 
 ### MOSS Image — t2i (`moss_image_t2i.json`)
 

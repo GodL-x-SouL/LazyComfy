@@ -114,6 +114,24 @@ WORKFLOWS = {
             "vae_file": [("3", "vae_name")],
         },
     },
+    "ideogram_4_6_i2i": {
+        "model_id": "ideogram_4_6",
+        "mode": "i2i",
+        "file": "ideogram_4_6_i2i.json",
+        "output_node": "13",
+        "fill": {
+            "prompt": [("4", "text")],
+            "image": [("14", "image")],
+            "seed": [("9", "noise_seed")],
+            "steps": [("7", "steps")],
+            "sampler": [("6", "sampler_name")],
+            "mu": [("7", "mu")],
+            "std": [("7", "std")],
+            "unet_file": [("1", "unet_name")],
+            "clip_file": [("2", "clip_name")],
+            "vae_file": [("3", "vae_name")],
+        },
+    },
     # ---- Qwen Image 2.1 (official nodes: TextEncodeQwenImage21 + QwenImage21Cache) ----
     # The cache node only pays off for edits, so T2I runs the bare UNET.
     "qwen_image_2_1_t2i": {
@@ -710,6 +728,28 @@ def build_workflow(template_id, params, files_ok=None):
                     if holder.get("class_type") != "TextEncodeMOSSImageEdit":
                         raise LazyComfyError("template_drift", f"Template {template_id} is missing TextEncodeMOSSImageEdit node {holder_id}")
                     holder["inputs"][slot] = [scale_id, 0]
+    # Ideogram 4.6 edit (ReferenceMultiLatent node 5): source first, then up
+    # to 4 references. Conditioning receives 32 px-grid resized copies; magic
+    # prompt receives originals in the same order. Snapback uses source only.
+    if template_id == "ideogram_4_6_i2i":
+        images = params.get("images")
+        if isinstance(images, list) and len(images) > 1:
+            if len(images) > 5:
+                raise LazyComfyError("invalid_request", "ideogram_4_6 supports at most 5 reference images")
+            holder = out.get("5")
+            if holder is None or holder.get("class_type") != "ReferenceMultiLatent":
+                raise LazyComfyError("template_drift", f"Template {template_id} is missing ReferenceMultiLatent node 5")
+            for i, img_path in enumerate(images[1:], start=1):
+                original_id = str(50 + 2 * (i - 1))
+                resized_id = str(51 + 2 * (i - 1))
+                out[original_id] = {"class_type": "LoadImage", "inputs": {"image": img_path}}
+                out[resized_id] = {"class_type": "ResizeImageMaskNode", "inputs": {
+                    "input": [original_id, 0],
+                    "resize_type": "stretch to multiple",
+                    "resize_type.multiple": 32,
+                    "scale_method": "lanczos",
+                }}
+                holder["inputs"][f"images.image{i}"] = [resized_id, 0]
     # FIBO edit (TextEncodeFibo2 node 4): slots are 1-indexed
     # "images.image_1" .. "images.image_16"; the node crops them itself.
     if template_id in ("fibo2_dev_i2i", "fibo2_edit_turbo_i2i"):
@@ -761,6 +801,14 @@ def build_workflow(template_id, params, files_ok=None):
             magic_inputs["width"] = params["width"]
         if params.get("height") is not None:
             magic_inputs["height"] = params["height"]
+        if desc["mode"] == "i2i":
+            raw_images = params.get("images")
+            image_count = len(raw_images) if isinstance(raw_images, list) and raw_images else 1
+            image_count = max(1, min(image_count, 5))
+            magic_inputs["images.image1"] = ["14", 0]
+            for i in range(1, image_count):
+                original_id = str(50 + 2 * (i - 1))
+                magic_inputs[f"images.image{i + 1}"] = [original_id, 0]
         out["41"] = {"class_type": "Ideogram46MagicPrompt", "inputs": magic_inputs}
         encode_node["inputs"]["text"] = ["41", 0]
     # ---- Prompt enhancer: MiniMax H3 Image ----

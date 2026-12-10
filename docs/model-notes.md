@@ -187,7 +187,7 @@ LazyComfy's i2i template uses a standard KSampler with denoise for strength cont
 | Sampler/Scheduler | euler via `Ideogram4Scheduler`; mu 1.25, std 2.25, alpha 0.25 |
 | Resolution | multiples of 16, minimum 256; up to 4096 per side; aspect up to 6:1 |
 | Negative prompt | none; only the positive prompt is used |
-| img2img support | not exposed in LazyComfy; text-to-image only (native ComfyUI has reference-image conditioning) |
+| img2img support | source image + up to 4 references; output keeps source dimensions; `Ideogram46Snapback`; one edit per run |
 | Special constraints | Flux2 VAE; ComfyUI >= 0.48.0; gated HF repo; Ideogram 4.6 Non-Commercial license |
 
 ### Required files

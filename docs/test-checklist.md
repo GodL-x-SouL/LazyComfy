@@ -30,6 +30,16 @@ Manual acceptance checklist. Run through in order on both localhost and a tunnel
 - [ ] Flux 3 Klein: prompt → Generate → 16-step run completes → result renders.
 - [ ] Ideogram 4.6: prompt → Generate → result renders; scheduler uses 12 steps, mu 1.25, std 2.25, alpha 0.25, euler.
 - [ ] Ideogram 4.6: Enhance prompt injects magic-prompt LoRA + `Ideogram46MagicPrompt`; conditioning uses CLIP without the LoRA; no extra base encoder or diffusion checkpoint.
+
+## 4.1) Ideogram 4.6 image edit
+
+- [ ] Source image plus up to four references; source is first and order matches Magic Prompt + ReferenceMultiLatent.
+- [ ] Source + references are stretched to the 32 px grid with Lanczos; output keeps source dimensions.
+- [ ] Conditioning receives reference latents without requiring Magic Prompt.
+- [ ] Magic Prompt `images` receives originals in source/reference order and emits an edit instruction caption.
+- [ ] Output runs `Ideogram46Snapback` with change_threshold 15, blur 8, feather 60, shade match on; Snapback reference is source only.
+- [ ] Sampling remains 12-step euler, no CFG, mu 1.25, std 2.25, alpha 0.25; strength slider hidden.
+- [ ] Describe only the change; say what must not move; one change per run.
 - [ ] MOSS Image: prompt → Generate → 25-step run at CFG 2.5 (er_sde/simple) completes → result renders.
 - [ ] MOSS Image: the Files menu lists SFT and Base unet variants; picking one changes Generate to use it.
 - [ ] MOSS Image: no Enhance toggle is shown; the W4A8 file is the text encoder, not a prompt enhancer.
