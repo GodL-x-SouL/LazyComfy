@@ -278,12 +278,12 @@ def _add(model_id, kind, label, repo, path, size, note="", gated=False, alt_path
 _ZID = "z_image_turbo"
 _KID = "krea_2_turbo"
 _FID = "flux_3_klein"
-_IID = "ideogram_4"
+_IID = "ideogram_4_6"
 
 _Z = "Comfy-Org/z_image_turbo"
 _K = "Comfy-Org/Krea-2"
 _F3 = "black-forest-labs/flux-3-image-klein-comfy"
-_I = "Comfy-Org/Ideogram-4"
+_I = "ideogram-ai/Ideogram-4.6-dev-Comfy"
 
 # --- Z Image Turbo (all files under split_files/) ---
 _add(_ZID, "unet", "Diffusion model", _Z, "split_files/diffusion_models/z_image_turbo_bf16.safetensors", 12_309_866_400, "Default (BF16) — needs ~16 GB VRAM")
@@ -320,18 +320,15 @@ _add(_FID, "unet", "Diffusion model", _F3, "diffusion_models/flux3_image_klein_s
 _add(_FID, "clip", "Text encoder (Qwen3-VL 4B)", _F3, "text_encoders/qwen3vl_4b_int8_convrot.safetensors", 4_900_000_000, "INT8 — default", gated=True)
 _add(_FID, "clip", "Text encoder (Qwen3-VL 4B)", _F3, "text_encoders/qwen3vl_4b_bf16.safetensors", 8_900_000_000, "BF16 full precision", gated=True)
 _add(_FID, "clip", "Prompt upsampler (Qwen 3.5 9B)", _F3, "text_encoders/qwen3.5_9b_flux3_prompt_upsampler_int8_convrot.safetensors", 9_800_000_000, "Optional: rewrites short requests before generation (Enhance prompt toggle)", gated=True)
-_add(_FID, "vae", "VAE", _F3, "vae/flux2-vae.safetensors", 336_211_292, "Image autoencoder (same file as Ideogram 4)", gated=True)
+_add(_FID, "vae", "VAE", _F3, "vae/flux2-vae.safetensors", 336_211_292, "Image autoencoder (same file as Ideogram 4.6)", gated=True)
 
-# --- Ideogram 4 ---
-_add(_IID, "unet", "Diffusion model", _I, "diffusion_models/ideogram4_fp8_scaled.safetensors", 9_280_741_285, "FP8 — default")
-_add(_IID, "unet", "Diffusion model", _I, "diffusion_models/ideogram4_int8_convrot.safetensors", 9_583_465_712, "INT8 + convrot")
-_add(_IID, "unet", "Diffusion model", _I, "diffusion_models/ideogram4_nvfp4_mixed.safetensors", 5_490_550_037, "NVFP4 — smallest")
-_add(_IID, "uncond", "Unconditional model", _I, "diffusion_models/ideogram4_unconditional_fp8_scaled.safetensors", 9_280_741_293, "FP8 — default (required together with the main model)")
-_add(_IID, "uncond", "Unconditional model", _I, "diffusion_models/ideogram4_unconditional_int8_convrot.safetensors", 9_583_465_712, "INT8 + convrot")
-_add(_IID, "uncond", "Unconditional model", _I, "diffusion_models/ideogram4_unconditional_nvfp4_mixed.safetensors", 5_490_550_037, "NVFP4 — smallest")
-_add(_IID, "clip", "Text encoder", _I, "text_encoders/qwen3vl_8b_fp8_scaled.safetensors", 10_588_637_512, "FP8 — default")
-_add(_IID, "clip", "Text encoder", _I, "text_encoders/qwen3vl_8b_nvfp4.safetensors", 6_305_221_764, "NVFP4 — smaller; full speed only on RTX 50-series (Blackwell)")
-_add(_IID, "vae", "VAE", _I, "vae/flux2-vae.safetensors", 336_211_292, "Default VAE (same file as Flux 2)")
+# --- Ideogram 4.6 (gated: accept terms on ideogram-ai/Ideogram-4.6-dev-Comfy) ---
+_add(_IID, "unet", "Diffusion model", _I, "diffusion_models/ideogram_4.6_int8_convrot.safetensors", 8_900_000_000, "INT8 + convrot — default; ~24 GB card", gated=True)
+_add(_IID, "unet", "Diffusion model", _I, "diffusion_models/ideogram_4.6_bf16.safetensors", 17_300_000_000, "BF16 full precision; 80 GB card", gated=True)
+_add(_IID, "clip", "Text encoder", "Comfy-Org/Qwen3-VL", "text_encoders/qwen3vl_8b_int8_convrot.safetensors", 8_700_000_000, "INT8 + convrot — shared Qwen3-VL-8B")
+_add(_IID, "clip", "Text encoder", "Comfy-Org/Qwen3-VL", "text_encoders/qwen3vl_8b_bf16.safetensors", 16_300_000_000, "BF16 full precision")
+_add(_IID, "lora", "Magic prompt LoRA", _I, "loras/qwen3vl_8b_ideogram_4.6_magic_prompt_lora_bf16.safetensors", 840_000_000, "Optional: expands prompts into Ideogram 4.6 captions; text-encoder LoRA only", gated=True)
+_add(_IID, "vae", "VAE", "Comfy-Org/flux2-dev", "split_files/vae/flux2-vae.safetensors", 336_211_292, "Default VAE (same file as Flux 2)")
 
 # --- Qwen Image 2.1 (Alibaba, qwen-research license) ---
 _Q21ID = "qwen_image_2_1"

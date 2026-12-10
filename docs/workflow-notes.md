@@ -16,7 +16,7 @@
 | `krea_2_turbo_t2i` | Krea 2 Turbo | t2i | plain KSampler chain, EmptyLatentImage |
 | `flux_3_klein_t2i` | Flux 3 Klein | t2i | UNETLoader(sd int8) + CLIPLoader(flux3) + EmptyFlux2LatentImage + KSampler; 16 steps euler cfg 1.0 (official template: 15 steps er_sde) |
 | `flux_3_klein_i2i` | Flux 3 Klein | i2i | ReferenceMultiLatent (images.image0..image9, resize 1 MP) + ConditioningZeroOut + KSampler; up to 10 reference images |
-| `ideogram_4_t2i` | Ideogram 4 | t2i | two UNETLoaders; Ideogram4Scheduler (mu/std); DualModelGuider (cfg 7); EmptyFlux2LatentImage |
+| `ideogram_4_6_t2i` | Ideogram 4.6 | t2i | single UNETLoader; Ideogram4Scheduler (steps 12, mu 1.25, std 2.25, alpha 0.25); BasicGuider; EmptyFlux2LatentImage; optional magic-prompt CLIP LoRA + Ideogram46MagicPrompt |
 | `qwen_image_2_1_t2i` | Qwen Image 2.1 | t2i | bare TextEncodeQwenImage21 + KSampler; EmptyLatentImage; no cache/sigma nodes; 25 steps, cfg 1.0 |
 | `qwen_image_2_1_i2i` | Qwen Image 2.1 | i2i | TextEncodeQwenImage21 (image_1..image_10) + QwenImage21Cache + KSampler; EmptyLatentImage w×h; 25 steps euler/simple |
 | `qwen_image_2_1_turbo_t2i` | Qwen Image 2.1 Turbo | t2i | same bare chain as 2.1 t2i with turbo transformer; 8 steps, cfg 1.0 |
@@ -118,26 +118,29 @@ EmptyLatentImage (w×h) ──> SamplerCustomAdvanced
 
 Uses the official 8-step Turbo sigma curve `1.0, 0.978453, 0.95418, 0.926626, 0.89508, 0.845148, 0.704534, 0.414568, 0`. Requesting a different step count resamples that curve; the scheduler picker is unused in this graph. Same 1–10 reference slots, 1024×1280 default canvas, and LoRA chain as the base edit.
 
-### Ideogram 4 — t2i (`ideogram_4_t2i.json`)
+### Ideogram 4.6 — t2i (`ideogram_4_6_t2i.json`)
 
 ```
-UNETLoader (ideogram4) ──────────────> DualModelGuider (cfg 7) ──> SamplerCustomAdvanced ──> VAEDecode ──> SaveImage
-UNETLoader (ideogram4_unconditional) ─> model_negative ──> DualModelGuider
-CLIPLoader (ideogram4) ──> CLIPTextEncode ──┬─> positive ──> DualModelGuider
-                                           └─> ConditioningZeroOut ──> negative ──> DualModelGuider
-Ideogram4Scheduler (steps, w, h, mu, std) ──> sigmas ──> SamplerCustomAdvanced
+UNETLoader (ideogram_4.6_int8_convrot) ───────────> BasicGuider ──> SamplerCustomAdvanced ──> VAEDecode ──> SaveImage
+CLIPLoader (ideogram4, base Qwen3-VL-8B) ──> CLIPTextEncode (unmodified CLIP) ──> conditioning ──> BasicGuider
+Ideogram4Scheduler (steps 12, w, h, mu 1.25, std 2.25, alpha 0.25) ──> sigmas ──> SamplerCustomAdvanced
 KSamplerSelect (euler) ──> sampler ──> SamplerCustomAdvanced
 RandomNoise ──> noise ──> SamplerCustomAdvanced
 EmptyFlux2LatentImage ──> latent ──> SamplerCustomAdvanced
 ```
 
-Ideogram presets (mapped to scheduler inputs in `backend/models.py`):
+Optional `Enhance` magic prompt injected by `backend/workflows.py`:
 
-| Preset | steps | mu | std |
-| --- | --- | --- | --- |
-| Default | 20 | 0.0 | 1.75 |
-| Turbo | 12 | 0.5 | 1.75 |
-| Quality | 48 | 0.0 | 1.5 |
+```
+CLIPLoader output ──> LoraLoader (qwen3vl_8b_ideogram_4.6_magic_prompt_lora_bf16, strength_model 0, strength_clip 1)
+UNETLoader output ──> LoraLoader.model
+LoraLoader.CLIP ──> Ideogram46MagicPrompt.clip
+prompt + width + height + seed ──> Ideogram46MagicPrompt
+Ideogram46MagicPrompt.caption ──> CLIPTextEncode.text
+CLIPLoader output (no LoRA) ──> CLIPTextEncode.clip
+```
+
+The magic-prompt adapter patches only CLIP for the rewriter. `CLIPTextEncode` still encodes with the base CLIP. Temperature 0.7, top-p 0.8, top-k 20, max_length 8192 match the official template; system prompts are in ComfyUI core `Ideogram46MagicPrompt`.
 
 ### MOSS Image — t2i (`moss_image_t2i.json`)
 

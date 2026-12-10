@@ -4,7 +4,7 @@ Manual acceptance checklist. Run through in order on both localhost and a tunnel
 
 ## 0) Environment
 
-- [ ] ComfyUI is the latest stable (>= 0.3.2x); console shows the core nodes `Flux2Scheduler`, `CFGGuider`, `Ideogram4Scheduler`, `DualModelGuider`, `EmptyFlux2LatentImage`, `EmptySD3LatentImage`, `ModelSamplingAuraFlow`, `ModelSamplingSD3`, `SkipLayerGuidanceDiTSimple`, `TextEncodeMOSSImageEdit`, `TextEncodeFibo2` at startup.
+- [ ] ComfyUI is the latest stable (>= 0.48.0); console shows the core nodes `Flux2Scheduler`, `CFGGuider`, `Ideogram4Scheduler`, `Ideogram46MagicPrompt`, `BasicGuider`, `DualModelGuider`, `EmptyFlux2LatentImage`, `EmptySD3LatentImage`, `ModelSamplingAuraFlow`, `ModelSamplingSD3`, `SkipLayerGuidanceDiTSimple`, `TextEncodeMOSSImageEdit`, `TextEncodeFibo2` at startup.
 - [ ] All models' files are present in `models/diffusion_models/`, `models/text_encoders/`, `models/vae/` (and `models/loras/` for MOSS edit and optional LoRAs) — see `model-notes.md`.
 - [ ] LazyComfy console log line appears at ComfyUI startup (package loaded).
 
@@ -18,7 +18,7 @@ Manual acceptance checklist. Run through in order on both localhost and a tunnel
 
 ## 2) Model selection
 
-- [ ] Exactly 9 model cards render: Z Image Turbo, Krea 2 Turbo, Flux 3 Klein, Ideogram 4, Qwen Image 2.1, Qwen Image 2.1 Turbo, MOSS Image, FIBO Image 2.0, FIBO Image 2.0 Edit Turbo.
+- [ ] Exactly 9 model cards render: Z Image Turbo, Krea 2 Turbo, Flux 3 Klein, Ideogram 4.6, Qwen Image 2.1, Qwen Image 2.1 Turbo, MOSS Image, FIBO Image 2.0, FIBO Image 2.0 Edit Turbo.
 - [ ] Selecting a model switches the controls to that model's preset (steps/cfg/resolution defaults).
 - [ ] Selecting a model whose files are missing shows a clear "missing files" warning listing the missing paths.
 - [ ] Switching models does not require a page reload.
@@ -28,8 +28,8 @@ Manual acceptance checklist. Run through in order on both localhost and a tunnel
 - [ ] Z Image Turbo: prompt → Generate → progress bar fills → result renders in the gallery (1024x1024).
 - [ ] Krea 2 Turbo: prompt → Generate → progress bar fills → result renders.
 - [ ] Flux 3 Klein: prompt → Generate → 16-step run completes → result renders.
-- [ ] Ideogram 4: prompt → Generate (Default preset) → result renders.
-- [ ] Ideogram 4: Turbo and Quality presets produce runs with 12 and 48 steps respectively.
+- [ ] Ideogram 4.6: prompt → Generate → result renders; scheduler uses 12 steps, mu 1.25, std 2.25, alpha 0.25, euler.
+- [ ] Ideogram 4.6: Enhance prompt injects magic-prompt LoRA + `Ideogram46MagicPrompt`; conditioning uses CLIP without the LoRA; no extra base encoder or diffusion checkpoint.
 - [ ] MOSS Image: prompt → Generate → 25-step run at CFG 2.5 (er_sde/simple) completes → result renders.
 - [ ] MOSS Image: the Files menu lists SFT and Base unet variants; picking one changes Generate to use it.
 - [ ] MOSS Image: no Enhance toggle is shown; the W4A8 file is the text encoder, not a prompt enhancer.
@@ -114,7 +114,7 @@ Manual acceptance checklist. Run through in order on both localhost and a tunnel
 - [ ] Cancel stops a download, removes the `.part` file, and the row becomes re-downloadable.
 - [ ] The Files menu under the model card lists all on-disk files for each kind; picking a variant changes Generate to use it.
 - [ ] Picking a variant that is later deleted produces an `invalid_request` (400) instead of a ComfyUI submission.
-- [ ] Ideogram 4 t2i offers an "Unconditional model" selector.
+- [ ] Ideogram 4.6 t2i offers an Enhance prompt toggle requiring `qwen3vl_8b_ideogram_4.6_magic_prompt_lora_bf16.safetensors` in `models/loras/`.
 - [ ] Error path: unreachable mirror (e.g. `LAZYCOMFY_HUB_BASE` pointing nowhere) surfaces the HTTP error in the row and a toast.
 - [ ] `smoke_test.py` passes (41 checks: catalog integrity, override validation, traversal guard, build_workflow overrides, split-count logic).
 

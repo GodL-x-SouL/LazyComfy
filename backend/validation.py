@@ -127,13 +127,14 @@ def validate_generate_request(body, models_by_id, workflow_map):
             raise LazyComfyError("invalid_request", "qwen_sigmas must be official or basic")
         qwen_sigmas = raw_sigmas
 
-    # Optional prompt enhancer (Qwen 3.5 PE + TextGenerate). Ignored for
-    # models without one; requires the ~7-9 GB PE text encoder on disk.
+    # Optional prompt enhancer. Ignored for models without one; the extra
+    # adapter file lives in text_encoders, or loras for CLIP/TE LoRA enhancers.
     pe_map = model.get("pe") or {}
     enhance = bool(body.get("enhance")) and bool(pe_map)
     if enhance:
         pe_file = pe_map.get(mode)
-        if not pe_file or pe_file not in _file_list("text_encoders"):
+        pe_dir = model.get("pe_dir") or "text_encoders"
+        if not pe_file or pe_file not in _file_list(pe_dir):
             raise LazyComfyError("missing_model_files", f"Missing: prompt enhancer ({pe_file or 'unavailable for this mode'})")
 
     width = _int_param(body, "width", limits["width_min"], limits["width_max"], defaults["width"])

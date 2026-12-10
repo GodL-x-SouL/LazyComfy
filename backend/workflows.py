@@ -94,26 +94,24 @@ WORKFLOWS = {
             "vae_file": [("3", "vae_name")],
         },
     },
-    "ideogram_4_t2i": {
-        "model_id": "ideogram_4",
+    "ideogram_4_6_t2i": {
+        "model_id": "ideogram_4_6",
         "mode": "t2i",
-        "file": "ideogram_4_t2i.json",
-        "output_node": "14",
+        "file": "ideogram_4_6_t2i.json",
+        "output_node": "12",
         "fill": {
-            "prompt": [("5", "text")],
-            "width": [("7", "width"), ("9", "width")],
-            "height": [("7", "height"), ("9", "height")],
-            "batch": [("7", "batch_size")],
-            "seed": [("11", "noise_seed")],
-            "steps": [("9", "steps")],
-            "cfg": [("10", "cfg")],
-            "sampler": [("8", "sampler_name")],
-            "mu": [("9", "mu")],
-            "std": [("9", "std")],
+            "prompt": [("4", "text")],
+            "width": [("5", "width"), ("7", "width")],
+            "height": [("5", "height"), ("7", "height")],
+            "batch": [("5", "batch_size")],
+            "seed": [("9", "noise_seed")],
+            "steps": [("7", "steps")],
+            "sampler": [("6", "sampler_name")],
+            "mu": [("7", "mu")],
+            "std": [("7", "std")],
             "unet_file": [("1", "unet_name")],
-            "uncond_file": [("2", "unet_name")],
-            "clip_file": [("3", "clip_name")],
-            "vae_file": [("4", "vae_name")],
+            "clip_file": [("2", "clip_name")],
+            "vae_file": [("3", "vae_name")],
         },
     },
     # ---- Qwen Image 2.1 (official nodes: TextEncodeQwenImage21 + QwenImage21Cache) ----
@@ -724,6 +722,47 @@ def build_workflow(template_id, params, files_ok=None):
                 node_id = str(60 + i - 1)
                 out[node_id] = {"class_type": "LoadImage", "inputs": {"image": img_path}}
                 holder["inputs"][f"images.image_{i + 1}"] = [node_id, 0]
+    # ---- Prompt enhancer: Ideogram 4.6 magic prompt ----
+    # The small magic-prompt adapter is a CLIP-only LoRA on the base Qwen3-VL-8B.
+    # It rewrites the prompt for Ideogram46MagicPrompt; image conditioning uses
+    # the unmodified CLIP from node 2, not the LoRA-patched CLIP.
+    if params.get("enhance") and desc["model_id"] == "ideogram_4_6":
+        model = get_model(desc["model_id"])
+        pe_file = ((model or {}).get("pe") or {}).get(desc["mode"])
+        if not pe_file:
+            raise LazyComfyError("invalid_request", f"Prompt enhancement is not available for {desc['model_id']} / {desc['mode']}")
+        for nid in ("40", "41"):
+            if nid in out:
+                raise LazyComfyError("template_drift", f"Template {template_id} already uses reserved node id {nid}")
+        encode_node = out.get("4")
+        if encode_node is None or encode_node.get("class_type") != "CLIPTextEncode" or "text" not in encode_node.get("inputs", {}):
+            raise LazyComfyError("template_drift", f"Template {template_id} is missing CLIPTextEncode node 4 text input")
+        clip_source = encode_node["inputs"].get("clip", ["2", 0])
+        unet_id = next((node_id for node_id, node in out.items() if node.get("class_type") == "UNETLoader"), None)
+        if unet_id is None:
+            raise LazyComfyError("template_drift", f"Template {template_id} has no UNETLoader for the magic prompt LoRA")
+        out["40"] = {"class_type": "LoraLoader", "inputs": {
+            "model": [unet_id, 0],
+            "clip": list(clip_source),
+            "lora_name": pe_file,
+            "strength_model": 0.0,
+            "strength_clip": 1.0,
+        }}
+        magic_inputs = {
+            "clip": ["40", 1],
+            "prompt": params.get("prompt", ""),
+            "seed": params["seed"] if params.get("seed") is not None else 0,
+            "max_length": 8192,
+            "temperature": 0.7,
+            "top_k": 20,
+            "top_p": 0.8,
+        }
+        if params.get("width") is not None:
+            magic_inputs["width"] = params["width"]
+        if params.get("height") is not None:
+            magic_inputs["height"] = params["height"]
+        out["41"] = {"class_type": "Ideogram46MagicPrompt", "inputs": magic_inputs}
+        encode_node["inputs"]["text"] = ["41", 0]
     # ---- Prompt enhancer: MiniMax H3 Image ----
     # Official template: the long instruction is the TextGenerateV2 user prompt
     # (with "{input text}" replaced by the request) and the short JSON contract

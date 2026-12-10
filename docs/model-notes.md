@@ -9,7 +9,7 @@ Quick reference:
 | Z Image Turbo | `lumina2` | 8 | 1.0 | res_multistep / simple | ignored (ConditioningZeroOut) | ModelSamplingAuraFlow shift 3; Z-Image-specific LoRAs |
 | Krea 2 Turbo | `krea2` | 8 | 1.0 | euler / simple | ignored (ConditioningZeroOut) | Krea LoRAs (`krea2_*`), ComfyUI >= 0.26.0 |
 | Flux 3 Klein | `flux3` (NOT `flux2`, NOT DualCLIPLoader) | 16 | 1.0 | euler / simple (official T2I: 15 steps er_sde) | ignored (empty encode / ConditioningZeroOut) | Up to 10 reference images; prompt upsampler file for Enhance |
-| Ideogram 4 | `ideogram4` | 12–48 (presets) | 7 (DualModelGuider) | euler (custom chain: Ideogram4Scheduler + DualModelGuider) | none anywhere (second "unconditional" model) | Second diffusion model `ideogram4_unconditional_*` (both required) |
+| Ideogram 4.6 | `ideogram4` | 12 | none (BasicGuider) | euler (Ideogram4Scheduler: mu 1.25 / std 2.25 / alpha 0.25) | none | Optional magic-prompt text-encoder LoRA; no second diffusion model |
 | Qwen Image 2.1 | `qwen_image` (TextEncodeQwenImage21) | 25 | 1.0 | euler / simple | supported | Up to 10 reference images, RGBA VAE; edit uses QwenImage21Cache + EmptyLatentImage canvases |
 | Qwen Image 2.1 Turbo | `qwen_image` (TextEncodeQwenImage21) | 8 (edit: 8-step ManualSigmas curve) | 1.0 | T2I: euler / simple; edit: euler + ManualSigmas | supported | Official 8-step distilled checkpoint (2026-10-09); same encoder/VAE as 2.1 |
 | MOSS Image | `moss_image` | 25 / 30 (edit) | 2.5 / 4.0 (edit) | er_sde / simple; edit: euler / normal | supported (empty T2I, recommended line for edit) | SFT int8 + Qwen 3.5 9B W4A8 + small Flux2 VAE; edit requires the rank-64 edit LoRA; Base and other precisions pickable in the Files menu |
@@ -144,7 +144,7 @@ VAEEncode + denoise in a standard KSampler chain. Denoise control works (lower =
 | `models/diffusion_models/` | `flux3_image_klein_sd_int8_convrot.safetensors` | 5.8 GB | gated `black-forest-labs/flux-3-image-klein-comfy/diffusion_models/` (alt: `_sd_bf16` 11.1 GB, `_sd_nvfp4` 5.3 GB Blackwell-only) |
 | `models/text_encoders/` | `qwen3vl_4b_int8_convrot.safetensors` | 4.9 GB | same repo `text_encoders/` (alt: `_bf16` 8.9 GB) |
 | `models/text_encoders/` | `qwen3.5_9b_flux3_prompt_upsampler_int8_convrot.safetensors` | 9.8 GB | same repo `text_encoders/` — Enhance toggle only |
-| `models/vae/` | `flux2-vae.safetensors` | 336 MB | same repo `vae/` (same file as Ideogram 4) |
+| `models/vae/` | `flux2-vae.safetensors` | 336 MB | same repo `vae/` (same file as Ideogram 4.6) |
 
 ### Prompt format
 
@@ -171,79 +171,72 @@ LazyComfy's i2i template uses a standard KSampler with denoise for strength cont
 
 ---
 
-## 4. Ideogram 4
+## 4. Ideogram 4.6
 
 ### Profile at a glance
 
 | Field | Value |
 | --- | --- |
-| Official name | Ideogram 4.0 (open weights) |
+| Official name | Ideogram 4.6 dev (open weights) |
 | Developer | Ideogram |
-| Architecture | ~9.3B flow-matching DiT with asymmetric classifier-free guidance (second "unconditional" model replaces negative prompts) |
-| ComfyUI loader nodes | two UNETLoaders + CLIPLoader (type `ideogram4`) + VAELoader |
+| Architecture | 9.3B single-stream flow-matching DiT; Qwen3-VL-8B-Instruct encoder; VAE-encoded reference tokens |
+| ComfyUI loader nodes | UNETLoader + CLIPLoader (type `ideogram4`) + VAELoader |
 | CLIP type | `ideogram4` |
-| Steps | 20 (Default), 12 (Turbo), 48 (Quality) |
-| CFG | 7 (DualModelGuider) |
-| Sampler/Scheduler | euler via Ideogram4Scheduler (mu/std) + DualModelGuider |
-| Resolution | multiples of 16, min 256 |
-| Negative prompt | none anywhere — asymmetric guidance replaces it |
-| img2img support | not supported — text-to-image only |
-| Special constraints | Qwen3-VL-8B text encoder, Flux2 VAE; built-in safety filter; usage restrictions on license |
+| Steps | 12 (`V4_6_TURBO_12`) |
+| CFG | none; `BasicGuider`, one transformer pass per step |
+| Sampler/Scheduler | euler via `Ideogram4Scheduler`; mu 1.25, std 2.25, alpha 0.25 |
+| Resolution | multiples of 16, minimum 256; up to 4096 per side; aspect up to 6:1 |
+| Negative prompt | none; only the positive prompt is used |
+| img2img support | not exposed in LazyComfy; text-to-image only (native ComfyUI has reference-image conditioning) |
+| Special constraints | Flux2 VAE; ComfyUI >= 0.48.0; gated HF repo; Ideogram 4.6 Non-Commercial license |
 
 ### Required files
 
 | ComfyUI dir | File | Size | Source |
 | --- | --- | --- | --- |
-| `models/diffusion_models/` | `ideogram4_fp8_scaled.safetensors` | 9.28 GB | `Comfy-Org/Ideogram-4/diffusion_models/` |
-| `models/diffusion_models/` | `ideogram4_unconditional_fp8_scaled.safetensors` | 9.28 GB | `Comfy-Org/Ideogram-4/diffusion_models/` |
-| `models/text_encoders/` | `qwen3vl_8b_fp8_scaled.safetensors` | 10.59 GB | `Comfy-Org/Qwen3-VL/text_encoders/` |
+| `models/diffusion_models/` | `ideogram_4.6_int8_convrot.safetensors` | 8.9 GB | gated `ideogram-ai/Ideogram-4.6-dev-Comfy/diffusion_models/` (bf16 alternate) |
+| `models/text_encoders/` | `qwen3vl_8b_int8_convrot.safetensors` | 8.7 GB | `Comfy-Org/Qwen3-VL/text_encoders/` (bf16 alternate) |
 | `models/vae/` | `flux2-vae.safetensors` | 336 MB | `Comfy-Org/flux2-dev/split_files/vae/` |
-
-**Both diffusion models are required for full quality.** Bypassing (unloading) the unconditional model degrades results — the asymmetric guidance has nothing to condition against.
+| `models/loras/` | `qwen3vl_8b_ideogram_4.6_magic_prompt_lora_bf16.safetensors` | 0.8 GB | gated `ideogram-ai/Ideogram-4.6-dev-Comfy/loras/`; Enhance prompt only |
 
 ### Prompt format
 
-Structured JSON captions give layout and text control. Key order matters. A caption looks like:
+Plain natural-language prompts work. Structured JSON captions give layout, spelling, color and element control; magic prompt can expand a short brief into the caption Ideogram 4.6 expects. Switch magic prompt off for literal copy, hex codes or JSON captions you wrote yourself.
 
-```json
-{
-  "high_level_description": "a poster for a jazz festival",
-  "style_description": {
-    "mood": "noir",
-    "color_palette": ["#101820", "#E0A458", "#FEE715"]
-  },
-  "compositional_deconstruction": {
-    "primary_subject": {"top_left_x": 0, "top_left_y": 0, "bottom_right_x": 1000, "bottom_right_y": 600},
-    "primary_subject_description": "a saxophonist in silhouette"
-  },
-  "elements": [
-    {"type": "text", "text": "JAZZ", "top_left_x": 300, "top_left_y": 700, "bottom_right_x": 700, "bottom_right_y": 800, "style": "bold"}
-  ]
-}
-```
+Prompting notes:
 
-Bounding boxes use a 0–1000 grid. Plain natural-language prompts also work.
+- Put words that should appear in quotes and say where they sit.
+- Prefer hex color codes over color names.
+- Two to four huge words over a short standfirst is a strong layout shape.
+- Describe the change, not the whole picture, for edit-style captions generated by magic prompt in native ComfyUI; say what must not move.
 
 ### Negative prompt handling
 
-No negative prompt anywhere — the second UNET ("unconditional" model) replaces it, so the negative field is hidden in the UI.
+No negative prompt anywhere; the field is hidden in the UI. Sampling is CFG-free (`guidance_scale` 1.0 in the equivalent pipeline).
 
 ### Sampling guidance
 
-Text-to-image chain: `Ideogram4Scheduler` (takes steps, width, height, mu, std) + `DualModelGuider` (cfg 7) + `KSamplerSelect` (euler) + `RandomNoise` + `SamplerCustomAdvanced`. Presets:
+Text-to-image chain: `Ideogram4Scheduler` (steps, width, height, mu, std, alpha) + `BasicGuider` + `KSamplerSelect` (euler) + `RandomNoise` + `SamplerCustomAdvanced` + `EmptyFlux2LatentImage`.
 
-| Preset | Steps | mu | std |
-| --- | --- | --- | --- |
-| Default | 20 | 0.0 | 1.75 |
-| Turbo | 12 | 0.5 | 1.75 |
-| Quality | 48 | 0.0 | 1.5 |
+Official 4.6 profile:
 
-Resolutions must be multiples of 16, minimum 256.
+| Profile | Steps | mu | std | alpha |
+| --- | --- | --- | --- | --- |
+| V4_6_TURBO_12 | 12 | 1.25 | 2.25 | 0.25 |
+
+### Magic prompt
+
+`Enhance prompt` adds `LoraLoader` + `Ideogram46MagicPrompt`. The LoRA applies only to the base Qwen3-VL-8B text encoder for prompt rewriting (`strength_model` 0, `strength_clip` 1); `CLIPTextEncode` reads the original prompt or generated caption with the unmodified CLIP. No second base text encoder or extra diffusion checkpoint is needed. The adapter is a small LoRA, not a replacement Qwen3-VL-8B model.
+
+For native reference-image magic prompt / edit instructions, wire reference images to `Ideogram46MagicPrompt` in the same order as the reference-latent chain; encode with CLIP without the LoRA.
 
 ### ComfyUI notes
 
-- Built-in safety filter: outputs can fail with "Image blocked by safety filter". Rephrase the prompt; structured JSON captions trigger the filter less often.
-- Open-weight release with usage restrictions — check the license before commercial use.
+- Gated release: accept the Hugging Face terms before downloading.
+- Open-weight release with usage restrictions; check the Ideogram 4.6 Non-Commercial license before commercial use.
+- If outputs are blocked by safety filters, rephrase the prompt; structured captions often trigger fewer false positives.
+
+---
 
 ## 5. Qwen Image 2.1 Turbo
 
@@ -370,7 +363,7 @@ Supported. T2I runs CFG 2.5 with an empty negative (official default). Edit runs
 | `models/diffusion_models/` | `fibo2_dev_int8_convrot.safetensors` | 8.41 GB | `Comfy-Org/Fibo-2.0/diffusion_models/` (alt: `fibo2_dev_bf16.safetensors` 16.45 GB) |
 | `models/diffusion_models/` | `fibo2_edit_turbo_int8_convrot.safetensors` | 8.41 GB | same repo (alt: `fibo2_edit_turbo_bf16.safetensors` 16.45 GB) |
 | `models/text_encoders/` | `qwen3vl_4b_int8_convrot.safetensors` | 4.86 GB | same repo `text_encoders/` (alt: `qwen3vl_4b_bf16.safetensors` 8.88 GB) |
-| `models/vae/` | `flux2-vae.safetensors` | 336 MB | same repo `vae/` (same file as Flux 3 Klein / Ideogram 4) |
+| `models/vae/` | `flux2-vae.safetensors` | 336 MB | same repo `vae/` (same file as Flux 3 Klein / Ideogram 4.6) |
 | `models/loras/` | `fibo_2.0_turbo_lora_avg_rank_270_bf16.safetensors` | 1.99 GB | same repo `loras/` — optional 4-step turbo LoRA for Dev |
 
 ### Prompt format
@@ -457,7 +450,7 @@ The download button in the top bar opens a catalog of Hugging Face mirrors maint
 | Z Image Turbo | `Comfy-Org/z_image_turbo` (all files under `split_files/`) | unet: bf16 12.3 GB / int8+convrot 6.2 GB / nvfp4 4.5 GB; TE: bf16 8.0 GB / fp8 5.6 GB / fp4 3.5 GB; VAE `ae.safetensors`; distill patch LoRA |
 | Krea 2 Turbo | `Comfy-Org/Krea-2` (flat) | unet: turbo bf16 26.3 GB / fp8 13.1 GB / int8 13.5 GB / mxfp8 13.5 GB / nvfp4 7.7 GB, plus raw (untrained-base) bf16/fp8/int8 for LoRA training; TE: bf16 8.9 GB / fp8 5.2 GB; VAE `qwen_image_vae.safetensors` (the only VAE published for Krea); 11 LoRAs (9 style + turbo + style-reference) |
 | Flux 3 Klein | `black-forest-labs/flux-3-image-klein-comfy` (GATED, FLUX Kommunity license) | unet: distilled sd int8 5.8 GB / bf16 11.1 GB / nvfp4 5.3 GB; TE Qwen3-VL-4B: int8 4.9 GB / bf16 8.9 GB; prompt upsampler int8 9.8 GB; VAE `flux2-vae.safetensors` |
-| Ideogram 4 | `Comfy-Org/Ideogram-4` (flat) | unet: fp8 9.3 GB / int8 9.6 GB / nvfp4 5.5 GB + matching unconditional twin (required together); TE: `qwen3vl_8b_fp8_scaled.safetensors` 10.6 GB; VAE `flux2-vae.safetensors` |
+| Ideogram 4.6 | `ideogram-ai/Ideogram-4.6-dev-Comfy` (GATED) + `Comfy-Org/Qwen3-VL` + `Comfy-Org/flux2-dev` | unet `ideogram_4.6_int8_convrot.safetensors` 8.9 GB / `ideogram_4.6_bf16.safetensors` 17.3 GB; TE `qwen3vl_8b_int8_convrot.safetensors` 8.7 GB / `qwen3vl_8b_bf16.safetensors` 16.3 GB; magic-prompt LoRA `qwen3vl_8b_ideogram_4.6_magic_prompt_lora_bf16.safetensors` 0.8 GB; VAE `flux2-vae.safetensors` |
 | Qwen Image 2.1 Turbo | `Comfy-Org/Qwen-Image-2.1` (flat) | unet: turbo bf16 14.23 GB / turbo int8+convrot 7.26 GB; LoRA `qwen_image_2.1_turbo_lora_avg_rank_178_bf16.safetensors` 913 MB; TE + VAE shared with base 2.1 |
 | Qwen 2.1 prompt enhancer | `Comfy-Org/Qwen-Image-2.1` `text_encoders/` | `qwen3.5_9b_qwen_image_2.1_pe_i2i.int8_convrot.safetensors` 9.47 GB (edit) + `qwen3.5_9b_qwen_image_2.1_pe_t2i.int8_convrot.safetensors` 9.47 GB (T2I); shared by base 2.1 and Turbo; opt-in via the Enhance toggle |
 | MOSS Image | `Comfy-Org/MOSS-Image` (flat) | unet: SFT int8+convrot 5.41 GB / SFT bf16 10.16 GB + Base twins at the same sizes (Files menu); TE: `qwen3.5_9b_w4a8_gptq.safetensors` 7.34 GB / int8 9.75 GB / bf16 19.31 GB; edit LoRA 297 MB; color-depth LoRA 313 MB; VAE `flux2-vae_small.safetensors` 250 MB / `flux2-vae.safetensors` 336 MB |
@@ -466,12 +459,12 @@ The download button in the top bar opens a catalog of Hugging Face mirrors maint
 
 Notes:
 
-- Sizes are exact bytes from the Hugging Face tree API (verified 2026-08-02) except Flux 3 Klein (rounded GB from the repo card, 2026-10-15), MOSS Image and FIBO Image 2.0 (verified 2026-10-27), and MiniMax H3 Image (verified 2026-11-11). All repos are ungated except Flux 3 Klein (gated — needs license acceptance + token).
+- Sizes are exact bytes from the Hugging Face tree API (verified 2026-08-02) except Flux 3 Klein (rounded GB from the repo card, 2026-10-15), MOSS Image and FIBO Image 2.0 (verified 2026-10-27), MiniMax H3 Image (verified 2026-11-11), and Ideogram 4.6 (rounded GB from official release docs, verified 2026-12-10). All repos are ungated except Flux 3 Klein (gated — needs license acceptance + token) and Ideogram 4.6 (gated — accept the Ideogram 4.6 terms + token).
 - "nvfp4" variants require NVIDIA RTX 40-series or newer (hardware fp4). "convrot" is a conv-rotation quantization of the linear layers.
 - Krea "raw" checkpoints are the base (non-distilled) weights — 52 steps, not 8 — useful for training LoRAs, not for the default workflow.
-- Ideogram 4 needs **both** the main and the unconditional model at the same precision — mixing fp8 main with nvfp4 unconditional is supported (they are separate loader nodes) but usually undesirable.
-- Flux2 VAE (`flux2-vae.safetensors`) is shared between Flux 3 Klein, Ideogram 4, FIBO Image 2.0 and MOSS Image — downloading it once marks all four families complete. MOSS defaults to the small variant (`flux2-vae_small.safetensors`), so it still needs that file unless you pin the full VAE in the Files menu.
-- The Enhance toggle (Qwen 2.1 / Turbo / Flux 3 Klein / MiniMax H3 Image) rewrites the prompt first, mirroring the official templates (TextGenerate + BatchImages over the same references for Qwen and Flux; TextGenerateV2 with direct reference slots for H3). Needs the matching PE file above; without it, generation refuses with a missing-file error naming it. Terse instructions ("uncrop", "make it red") measurably need it; explicit descriptions work without it. MOSS has no enhancer.
+- Ideogram 4.6 needs only one diffusion checkpoint; no unconditional twin. Keep diffusion and text-encoder precision pairings supported by the release (int8 + int8, bf16 + bf16).
+- Flux2 VAE (`flux2-vae.safetensors`) is shared between Flux 3 Klein, Ideogram 4.6, FIBO Image 2.0 and MOSS Image — downloading it once marks all four families complete. MOSS defaults to the small variant (`flux2-vae_small.safetensors`), so it still needs that file unless you pin the full VAE in the Files menu.
+- The Enhance toggle (Ideogram 4.6 / Qwen 2.1 / Turbo / Flux 3 Klein / MiniMax H3 Image) rewrites the prompt first, mirroring the official templates. Ideogram 4.6 uses its CLIP-only magic-prompt LoRA on the base Qwen3-VL-8B, not a second base encoder; Qwen and Flux use matching PE checkpoints; MiniMax uses its matching PE checkpoint + H3 JSON contract. Needs the matching adapter file above; without it, generation refuses with a missing-file error naming it. Terse instructions ("uncrop", "make it red") measurably need it; explicit descriptions, literal copy, hex codes and existing JSON captions work without it. MOSS has no enhancer.
 - Model cards can override sampling defaults per mode (`mode_defaults`), used by MOSS (T2I vs edit) and FIBO (Dev T2I vs 50-step edit). The UI applies them when the model or mode changes.
 - The `Files` menu under each model card lets you pin a specific installed variant (e.g. a smaller int8 unet) — the choice is sent as `files` in generate and overrides the template default for that kind only.
 - `LAZYCOMFY_HUB_BASE` overrides the mirror base URL; `LAZYCOMFY_MODELS_DIR` points downloads at a custom models root when running outside ComfyUI.

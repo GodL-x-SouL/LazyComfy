@@ -7,7 +7,7 @@ The Next.js app version lives at `http://127.0.0.1:8188/lazycomfy/app` — same 
 ## Features
 
 - Single self-contained HTML page — tiny initial transfer, few requests.
-- Model presets: **Z Image Turbo**, **Krea 2 Turbo**, **Flux 3 Klein**, **Ideogram 4**, **Qwen Image 2.1**, **Qwen Image 2.1 Turbo**, **MOSS Image**, **FIBO Image 2.0**, **FIBO Image 2.0 Edit Turbo**, **MiniMax H3 Image** (text-to-image; image-to-image where supported — Z Image Turbo and Ideogram 4 are text-to-image only).
+- Model presets: **Z Image Turbo**, **Krea 2 Turbo**, **Flux 3 Klein**, **Ideogram 4.6**, **Qwen Image 2.1**, **Qwen Image 2.1 Turbo**, **MOSS Image**, **FIBO Image 2.0**, **FIBO Image 2.0 Edit Turbo**, **MiniMax H3 Image** (text-to-image; image-to-image where supported — Z Image Turbo and Ideogram 4.6 are text-to-image only).
 - **Storyline** — a local Qwen3-VL vision model reads your character sheets and story overview, builds a continuity bible, and writes 2–24 detailed Qwen Image 2.1 prompts for a connected storyboard. See `docs/storyline.md`.
 - Queue and progress via native ComfyUI WebSocket.
 - Recent outputs gallery with open/download/reuse/send-to-img2img/copy-prompt actions.
@@ -16,7 +16,7 @@ The Next.js app version lives at `http://127.0.0.1:8188/lazycomfy/app` — same 
 
 ## Requirements
 
-- ComfyUI ≥ 0.45.0 (MiniMax H3 Image uses the native `MiniMaxH3ImageConditioning` node).
+- ComfyUI ≥ 0.48.0 (Ideogram 4.6; MiniMax H3 Image uses the native `MiniMaxH3ImageConditioning` node).
 - Python ≥ 3.10, aiohttp (ships with ComfyUI).
 
 ## Install
@@ -38,7 +38,7 @@ Models are not bundled. Use the built-in downloader (download icon in top bar) o
 | Z Image Turbo | ~21 GB |
 | Krea 2 Turbo | ~18 GB |
 | Flux 3 Klein | ~21 GB |
-| Ideogram 4 | ~29 GB |
+| Ideogram 4.6 | ~18 GB (int8; +0.8 GB magic prompt; bf16 ~33 GB) |
 | Qwen Image 2.1 | ~26 GB |
 | Qwen Image 2.1 Turbo | ~17 GB (transformer + shared encoder/VAE) |
 | MOSS Image | ~13 GB (SFT + W4A8 encoder + small VAE + edit LoRA) |

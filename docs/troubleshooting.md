@@ -61,9 +61,9 @@ The UI shows `missing_model_files` with the exact path expected (e.g. `models/di
 - Confirm the `class_type` in the error exists in this ComfyUI version; update ComfyUI to latest stable if a core node is unknown.
 - VRAM: use the fp8/int8 variants of the diffusion files and text encoders listed in `docs/model-notes.md`; Z Image Turbo BF16 needs >= 16 GB VRAM.
 - Unload other models before running: free VRAM via ComfyUI's `/free` endpoint (`POST /free` with `unload_models=true`, `free_memory=true`) or the main UI's free button, then retry.
-- Ideogram 4 needs both diffusion files loaded; running it while other big models are resident can OOM — free first.
+- Ideogram 4.6 needs one diffusion checkpoint, Qwen3-VL-8B, Flux2 VAE, and the optional magic-prompt LoRA; running it while other big models are resident can OOM — free first.
 
-## Ideogram 4: "Image blocked by safety filter"
+## Ideogram 4.6: "Image blocked by safety filter"
 
 **Cause:** the model's built-in safety filter rejected the generation.
 

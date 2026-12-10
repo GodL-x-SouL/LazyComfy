@@ -201,7 +201,7 @@ async def _generate_handler(request):
     params, extra_data = validate_generate_request(body, models_by_id, workflow_map)
     meta = extra_data["lazycomfy"]
     overrides = {}
-    for kind, key in (("unet", "unet_file"), ("uncond", "uncond_file"), ("clip", "clip_file"), ("vae", "vae_file")):
+    for kind, key in (("unet", "unet_file"), ("clip", "clip_file"), ("vae", "vae_file")):
         if key in params:
             overrides[kind] = params[key]
     missing = missing_files(meta["model_id"], overrides, meta["mode"])

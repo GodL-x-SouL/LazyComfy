@@ -3,7 +3,7 @@
 #                     <download URL>
 #
 # Catalog paths in backend/hub.py were corrected to match each repo's real layout
-# (Krea 2 and Ideogram 4 use diffusion_models/, loras/, text_encoders/, vae/;
+# (Krea 2 and Ideogram 4.6 use diffusion_models/, loras/, text_encoders/, vae/;
 # Flux 3 Klein uses diffusion_models/, text_encoders/, vae/ on its gated BFL repo).
 # Gated repos need a token: accept the license on the repo page, then set
 # HF_TOKEN (Colab notebook Models cell reads the HF_TOKEN secret) or paste a
@@ -96,30 +96,24 @@ Flux 3 Klein :: clip :: qwen3.5_9b_flux3_prompt_upsampler_int8_convrot.safetenso
 Flux 3 Klein :: vae :: flux2-vae.safetensors [0.31 GB]
   https://huggingface.co/black-forest-labs/flux-3-image-klein-comfy/resolve/main/vae/flux2-vae.safetensors
 
-== Ideogram 4 (Comfy-Org/Ideogram-4) ==
-Ideogram 4 :: unet :: ideogram4_fp8_scaled.safetensors [8.64 GB]
-  https://huggingface.co/Comfy-Org/Ideogram-4/resolve/main/diffusion_models/ideogram4_fp8_scaled.safetensors
+== Ideogram 4.6 (ideogram-ai/Ideogram-4.6-dev-Comfy, GATED) ==
+Ideogram 4.6 :: unet :: ideogram_4.6_int8_convrot.safetensors [8.9 GB]
+  https://huggingface.co/ideogram-ai/Ideogram-4.6-dev-Comfy/resolve/main/diffusion_models/ideogram_4.6_int8_convrot.safetensors
 
-Ideogram 4 :: unet :: ideogram4_int8_convrot.safetensors [8.93 GB]
-  https://huggingface.co/Comfy-Org/Ideogram-4/resolve/main/diffusion_models/ideogram4_int8_convrot.safetensors
+Ideogram 4.6 :: unet :: ideogram_4.6_bf16.safetensors [17.3 GB]
+  https://huggingface.co/ideogram-ai/Ideogram-4.6-dev-Comfy/resolve/main/diffusion_models/ideogram_4.6_bf16.safetensors
 
-Ideogram 4 :: unet :: ideogram4_nvfp4_mixed.safetensors [5.11 GB]
-  https://huggingface.co/Comfy-Org/Ideogram-4/resolve/main/diffusion_models/ideogram4_nvfp4_mixed.safetensors
+Ideogram 4.6 :: clip :: qwen3vl_8b_int8_convrot.safetensors [8.7 GB]
+  https://huggingface.co/Comfy-Org/Qwen3-VL/resolve/main/text_encoders/qwen3vl_8b_int8_convrot.safetensors
 
-Ideogram 4 :: uncond :: ideogram4_unconditional_fp8_scaled.safetensors [8.64 GB]
-  https://huggingface.co/Comfy-Org/Ideogram-4/resolve/main/diffusion_models/ideogram4_unconditional_fp8_scaled.safetensors
+Ideogram 4.6 :: clip :: qwen3vl_8b_bf16.safetensors [16.3 GB]
+  https://huggingface.co/Comfy-Org/Qwen3-VL/resolve/main/text_encoders/qwen3vl_8b_bf16.safetensors
 
-Ideogram 4 :: uncond :: ideogram4_unconditional_int8_convrot.safetensors [8.93 GB]
-  https://huggingface.co/Comfy-Org/Ideogram-4/resolve/main/diffusion_models/ideogram4_unconditional_int8_convrot.safetensors
+Ideogram 4.6 :: lora :: qwen3vl_8b_ideogram_4.6_magic_prompt_lora_bf16.safetensors [0.8 GB]
+  https://huggingface.co/ideogram-ai/Ideogram-4.6-dev-Comfy/resolve/main/loras/qwen3vl_8b_ideogram_4.6_magic_prompt_lora_bf16.safetensors
 
-Ideogram 4 :: uncond :: ideogram4_unconditional_nvfp4_mixed.safetensors [5.11 GB]
-  https://huggingface.co/Comfy-Org/Ideogram-4/resolve/main/diffusion_models/ideogram4_unconditional_nvfp4_mixed.safetensors
-
-Ideogram 4 :: clip :: qwen3vl_8b_fp8_scaled.safetensors [9.86 GB]
-  https://huggingface.co/Comfy-Org/Ideogram-4/resolve/main/text_encoders/qwen3vl_8b_fp8_scaled.safetensors
-
-Ideogram 4 :: vae :: flux2-vae.safetensors [0.31 GB]
-  https://huggingface.co/Comfy-Org/Ideogram-4/resolve/main/vae/flux2-vae.safetensors
+Ideogram 4.6 :: vae :: flux2-vae.safetensors [0.31 GB]
+  https://huggingface.co/Comfy-Org/flux2-dev/resolve/main/split_files/vae/flux2-vae.safetensors
 
 == Qwen Image 2.1 Turbo (Comfy-Org/Qwen-Image-2.1) ==
 Qwen Image 2.1 Turbo :: unet :: qwen_image_2.1_turbo_int8_convrot.safetensors [7.26 GB]
